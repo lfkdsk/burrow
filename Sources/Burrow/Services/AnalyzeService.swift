@@ -3,6 +3,8 @@ import Foundation
 // MARK: - 文件树节点
 
 final class FileNode: Identifiable {
+    enum ScanStatus { case complete, partial, unavailable }
+    var scanStatus: ScanStatus = .complete
     let id = UUID()
     let name: String
     let url: URL
@@ -36,11 +38,11 @@ final class AnalyzeEngine: ObservableObject {
     @Published var scannedCount = 0
     @Published var scanTarget: String = ""
 
-    private var cancelled = false
+    private var scanTask: Task<Void, Never>?
     private var counter = 0
 
     func scan(url: URL) {
-        cancelled = false
+        guard !isScanning else { return }
         counter = 0
         scannedCount = 0
         scanTarget = url.path
@@ -48,7 +50,7 @@ final class AnalyzeEngine: ObservableObject {
         current = nil
         isScanning = true
 
-        Task.detached(priority: .userInitiated) { [weak self] in
+        scanTask = Task.detached(priority: .userInitiated) { [weak self] in
             guard let self else { return }
             let node = self.build(url: url, parent: nil)
             await MainActor.run {
@@ -59,32 +61,49 @@ final class AnalyzeEngine: ObservableObject {
         }
     }
 
-    func cancel() { cancelled = true }
+    func cancel() { scanTask?.cancel() }
 
     private func build(url: URL, parent: FileNode?) -> FileNode {
         let node = FileNode(name: url.lastPathComponent.isEmpty ? url.path : url.lastPathComponent,
                             url: url, isDirectory: true, parent: parent)
-        guard !cancelled else { return node }
+        guard !Task.isCancelled else {
+            node.scanStatus = .partial
+            return node
+        }
 
         let fm = FileManager.default
         let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey,
                                       .totalFileAllocatedSizeKey, .isVolumeKey]
         guard let contents = try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: keys,
-                                                         options: []) else { return node }
+                                                         options: []) else {
+            node.scanStatus = .unavailable
+            return node
+        }
         for child in contents {
-            if cancelled { break }
-            guard let rv = try? child.resourceValues(forKeys: Set(keys)) else { continue }
+            if Task.isCancelled {
+                node.scanStatus = .partial
+                break
+            }
+            guard let rv = try? child.resourceValues(forKeys: Set(keys)), let directory = rv.isDirectory else {
+                node.scanStatus = .partial
+                continue
+            }
             if rv.isSymbolicLink == true { continue }
             if rv.isVolume == true { continue } // 不跨挂载点
 
-            if rv.isDirectory == true {
+            if directory {
                 let sub = build(url: child, parent: node)
-                if sub.size > 0 || !sub.children.isEmpty {
+                if sub.scanStatus != .complete { node.scanStatus = .partial }
+                if sub.size > 0 || !sub.children.isEmpty || sub.scanStatus != .complete {
                     node.children.append(sub)
                     node.size += sub.size
                 }
             } else {
-                let size = Int64(rv.totalFileAllocatedSize ?? 0)
+                guard let allocated = rv.totalFileAllocatedSize else {
+                    node.scanStatus = .partial
+                    continue
+                }
+                let size = Int64(allocated)
                 if size > 0 {
                     let leaf = FileNode(name: child.lastPathComponent, url: child,
                                         isDirectory: false, parent: node)
@@ -118,7 +137,7 @@ final class AnalyzeEngine: ObservableObject {
     // MARK: 删除
 
     func trash(_ node: FileNode) {
-        guard !node.isAggregate else { return }
+        guard !node.isAggregate, node.scanStatus == .complete else { return }
         do {
             try DiskUtils.trash(node.url)
             // 从树中摘除并向上修正尺寸

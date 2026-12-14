@@ -30,7 +30,7 @@ final class InstallerEngine: ObservableObject {
     @Published var items: [InstallerItem] = []
     @Published var report: CleanReport?
 
-    static let installerExtensions: Set<String> = ["dmg", "pkg", "mpkg", "iso", "xip"]
+    static let installerExtensions: Set<String> = ["dmg", "pkg", "mpkg", "iso", "xip", "zip"]
     private static let minSize: Int64 = 1_000_000        // 1 MB
     private static let staleThreshold: TimeInterval = 30 * 86400  // 30 天
 
@@ -83,8 +83,10 @@ final class InstallerEngine: ObservableObject {
                   v.isSymbolicLink != true, v.isRegularFile == true else { continue }
             let size = Int64(v.totalFileAllocatedSize ?? 0)
             guard size >= Self.minSize, !whitelist.contains(url) else { continue }
-            let modified = v.contentModificationDate ?? .distantPast
-            let stale = Date().timeIntervalSince(modified) > Self.staleThreshold
+            let archive = url.pathExtension.lowercased() == "zip"
+            if archive && !InstallerArchive.containsInstaller(url) { continue }
+            let modified = v.contentModificationDate ?? Date()
+            let stale = !archive && Date().timeIntervalSince(modified) > Self.staleThreshold
             result.append(InstallerItem(url: url, size: size, modified: modified,
                                         source: source, isSelected: stale))
         }

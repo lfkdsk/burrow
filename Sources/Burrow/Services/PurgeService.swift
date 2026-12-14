@@ -74,6 +74,20 @@ final class PurgeEngine: ObservableObject {
         ArtifactRule(dirName: ".mypy_cache", markers: [], label: ".mypy_cache", ecosystem: "Python 缓存"),
         ArtifactRule(dirName: ".ruff_cache", markers: [], label: ".ruff_cache", ecosystem: "Python 缓存"),
         ArtifactRule(dirName: ".terraform", markers: [".terraform.lock.hcl"], label: ".terraform", ecosystem: "Terraform"),
+        ArtifactRule(dirName: ".terragrunt-cache", markers: ["terragrunt.hcl"], label: ".terragrunt-cache", ecosystem: "Terragrunt", safeDefault: false),
+        ArtifactRule(dirName: ".tox", markers: ["tox.ini", "pyproject.toml", "setup.cfg"], label: ".tox", ecosystem: "Python venv", safeDefault: false),
+        ArtifactRule(dirName: ".nox", markers: ["noxfile.py"], label: ".nox", ecosystem: "Python venv", safeDefault: false),
+        ArtifactRule(dirName: ".output", markers: ["nuxt.config.ts", "nuxt.config.js"], label: ".output", ecosystem: "Nuxt", safeDefault: false),
+        ArtifactRule(dirName: ".parcel-cache", markers: ["package.json"], label: ".parcel-cache", ecosystem: "Parcel", safeDefault: false),
+        ArtifactRule(dirName: ".angular", markers: ["angular.json"], label: ".angular", ecosystem: "Angular", safeDefault: false),
+        ArtifactRule(dirName: ".svelte-kit", markers: ["svelte.config.js", "svelte.config.ts"], label: ".svelte-kit", ecosystem: "SvelteKit", safeDefault: false),
+        ArtifactRule(dirName: ".astro", markers: ["astro.config.mjs", "astro.config.ts", "astro.config.js"], label: ".astro", ecosystem: "Astro", safeDefault: false),
+        ArtifactRule(dirName: ".expo", markers: ["app.json", "app.config.js", "app.config.ts"], label: ".expo", ecosystem: "Expo", safeDefault: false),
+        ArtifactRule(dirName: ".dart_tool", markers: ["pubspec.yaml"], label: ".dart_tool", ecosystem: "Dart / Flutter", safeDefault: false),
+        ArtifactRule(dirName: ".zig-cache", markers: ["build.zig"], label: ".zig-cache", ecosystem: "Zig", safeDefault: false),
+        ArtifactRule(dirName: "zig-out", markers: ["build.zig"], label: "zig-out", ecosystem: "Zig", safeDefault: false),
+        ArtifactRule(dirName: ".cxx", markers: ["build.gradle", "build.gradle.kts"], label: ".cxx", ecosystem: "Android NDK", safeDefault: false),
+        ArtifactRule(dirName: "coverage", markers: ["package.json", "pyproject.toml", "jest.config.js"], label: "coverage", ecosystem: "测试覆盖率", safeDefault: false),
     ]
 
     /// 不进入递归的重目录(与工程无关,避免误扫和性能问题)

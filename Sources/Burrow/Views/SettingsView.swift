@@ -7,10 +7,96 @@ struct SettingsView: View {
                 .tabItem { Label("白名单", systemImage: "checkmark.shield") }
             HistorySettings()
                 .tabItem { Label("历史", systemImage: "clock.arrow.circlepath") }
+            MoleSettings()
+                .tabItem { Label("Mole CLI", systemImage: "terminal") }
             AboutSettings()
                 .tabItem { Label("关于", systemImage: "info.circle") }
         }
         .frame(width: 480, height: 380)
+    }
+}
+
+private struct MoleSettings: View {
+    @State private var cli: MoleCLI?
+    @State private var version = ""
+    @State private var sessions: [MoleCLI.History.Session] = []
+    @State private var message = ""
+    @State private var busy = false
+    @State private var confirmUpdate = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Mole \(version)").font(.headline)
+                Spacer()
+                if busy { ProgressView().controlSize(.small) }
+                Button("刷新") { load() }
+                Button("更新 CLI…") { confirmUpdate = true }.disabled(cli == nil)
+            }
+            .disabled(busy)
+            if let cli {
+                Text(cli.executable.path).font(.caption).foregroundStyle(.secondary)
+            }
+            if !message.isEmpty {
+                ScrollView { Text(message).textSelection(.enabled) }.frame(maxHeight: 70)
+            }
+            Text("最近 20 次 CLI 操作 · 不计入 Burrow 释放量").font(.caption)
+            List(sessions.indices, id: \.self) { index in
+                let session = sessions[index]
+                VStack(alignment: .leading) {
+                    HStack {
+                        Text("mo \(session.command)").font(.body.monospaced())
+                        Spacer()
+                        if session.attribution == "ambiguous" {
+                            Text("旧记录归属不确定")
+                        } else {
+                            Text("\(session.items) 项 · \(session.size)")
+                        }
+                    }
+                    HStack {
+                        Text(session.startedAt)
+                        if session.endedAt?.isEmpty != false { Text("无结束记录") }
+                        if let failed = session.failedTasks, failed > 0 { Text("失败 \(failed) 项") }
+                    }.font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .overlay {
+                if !busy && sessions.isEmpty && cli != nil && message.isEmpty { Text("暂无 CLI 历史") }
+            }
+        }
+        .padding(16)
+        .onAppear { load() }
+        .alert("更新 Mole CLI？", isPresented: $confirmUpdate) {
+            Button("取消", role: .cancel) {}
+            Button("更新") { if let cli { load(updating: cli) } }
+        } message: {
+            Text("将执行 \(cli?.executable.path ?? "mole") update 更新本机安装。如需管理员权限，请在终端执行 mo update。")
+        }
+    }
+
+    @MainActor private func load(updating target: MoleCLI? = nil) {
+        guard !busy else { return }
+        busy = true
+        message = target == nil ? "" : "正在更新 Mole…"
+        sessions = []
+        cli = nil
+        version = ""
+        Task {
+            defer { busy = false }
+            do {
+                let installed = try target ?? MoleCLI.installed()
+                let detected = try await Task.detached {
+                    try target?.update()
+                    return try installed.version()
+                }.value
+                cli = installed
+                version = detected
+                sessions = try await Task.detached { try installed.history().sessions }.value
+                if target != nil { message = "更新命令已完成，当前版本 \(detected)。" }
+            } catch {
+                message = error.localizedDescription
+            }
+        }
     }
 }
 

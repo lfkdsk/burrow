@@ -44,7 +44,7 @@ struct InstallerView: View {
                         .font(.callout).foregroundStyle(.secondary)
                 }
             } else {
-                Text("扫描下载、桌面与缓存中遗留的 dmg / pkg / iso 安装包\n默认勾选超过 30 天未改动的旧安装包")
+                Text("扫描下载、桌面与缓存中的安装包和含安装程序的 ZIP\n默认勾选超过 30 天的旧安装包，ZIP 需手动选择")
                     .font(.callout).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }

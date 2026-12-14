@@ -94,12 +94,18 @@ struct AnalyzeView: View {
                     }
                 }
                 Spacer()
-                Text(current.size.humanSize)
+                Text(current.measuredSize)
                     .font(.callout.monospacedDigit().weight(.semibold))
                     .foregroundStyle(Module.analyze.accent)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
+
+            if current.scanStatus != .complete {
+                Label(current.scanStatus == .unavailable ? "无法读取此目录，请检查访问权限。" : "扫描中止或部分项目无法读取，仅显示已测得的占用。",
+                      systemImage: "exclamationmark.triangle")
+                    .font(.callout).foregroundStyle(.orange).padding(.bottom, 8)
+            }
 
             Divider()
 
@@ -143,7 +149,7 @@ struct AnalyzeView: View {
                                 Text(child.name).font(.callout).lineLimit(1)
                                 Spacer()
                                 VStack(alignment: .trailing, spacing: 2) {
-                                    Text(child.size.humanSize)
+                                    Text(child.measuredSize)
                                         .font(.caption.monospacedDigit())
                                         .foregroundStyle(.secondary)
                                     ProgressView(value: current.size > 0
@@ -160,6 +166,7 @@ struct AnalyzeView: View {
                             .contextMenu {
                                 Button("在 Finder 中显示") { DiskUtils.revealInFinder(child.url) }
                                 Button("移到废纸篓", role: .destructive) { engine.trash(child) }
+                                    .disabled(child.scanStatus != .complete)
                             }
                         }
                     }
@@ -179,6 +186,16 @@ struct AnalyzeView: View {
             ? current.children
             : current.children.filter { $0.name.localizedCaseInsensitiveContains(keyword) }
         return Array(base.prefix(200))
+    }
+}
+
+private extension FileNode {
+    var measuredSize: String {
+        switch scanStatus {
+        case .complete: return size.humanSize
+        case .partial: return "≥ \(size.humanSize)"
+        case .unavailable: return "无法读取"
+        }
     }
 }
 
@@ -221,7 +238,7 @@ private struct TreemapCellView: View {
                             Text(cell.node.name)
                                 .font(.caption2.weight(.medium))
                                 .lineLimit(1)
-                            Text(cell.node.size.humanSize)
+                            Text(cell.node.measuredSize)
                                 .font(.system(size: 9).monospacedDigit())
                                 .opacity(0.8)
                         }
@@ -240,9 +257,10 @@ private struct TreemapCellView: View {
                 if !cell.node.isAggregate {
                     Button("在 Finder 中显示") { DiskUtils.revealInFinder(cell.node.url) }
                     Button("移到废纸篓", role: .destructive) { engine.trash(cell.node) }
+                        .disabled(cell.node.scanStatus != .complete)
                 }
             }
-            .help("\(cell.node.name) — \(cell.node.size.humanSize)"
+            .help("\(cell.node.name) — \(cell.node.measuredSize)"
                   + (parentSize > 0
                      ? String(format:"(%.1f%%)", Double(cell.node.size) / Double(parentSize) * 100)
                      : ""))
