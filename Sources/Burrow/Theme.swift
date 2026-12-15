@@ -83,12 +83,12 @@ enum Module: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .home: return "circle.grid.cross.fill"
+        case .home: return "house.fill"
         case .slim: return "arrow.down.right.and.arrow.up.left"
         case .clean: return "sparkles"
         case .purge: return "hammer.fill"
         case .installer: return "shippingbox.fill"
-        case .software: return "app.badge"
+        case .software: return "square.grid.2x2.fill"
         case .optimize: return "bolt.fill"
         case .analyze: return "chart.pie.fill"
         case .status: return "waveform.path.ecg"

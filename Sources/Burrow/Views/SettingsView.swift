@@ -216,7 +216,7 @@ private struct AboutSettings: View {
     var body: some View {
         VStack(spacing: 12) {
             Spacer()
-            PlanetView(planet: .clean, size: 72)
+            PlanetView(planet: .home, size: 72, showsBadge: false)
             Text("Burrow").font(.title.bold())
             Text(versionText).font(.caption).foregroundStyle(.secondary)
             Text("Mac 系统维护工具\n清理 · 工程 · 安装包 · 软件 · 优化 · 分析 · 状态")

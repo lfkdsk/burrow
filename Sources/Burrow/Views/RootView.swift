@@ -5,6 +5,7 @@ struct RootView: View {
     @StateObject private var clean = CleanEngine()
     @StateObject private var health = HealthSnapshot()
     @StateObject private var optimize = OptimizeEngine()
+    @StateObject private var slim = SlimEngine()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -37,7 +38,7 @@ struct RootView: View {
             Group {
                 switch selection ?? .home {
                 case .home: DashboardView(selection: $selection)
-                case .slim: SlimView()
+                case .slim: SlimView().environmentObject(slim)
                 case .clean: CleanView()
                 case .purge: PurgeView()
                 case .installer: InstallerView()
@@ -58,14 +59,10 @@ struct RootView: View {
 
     private func row(_ module: Module) -> some View {
         HStack(spacing: 10) {
-            if module == .home {
-                Image(systemName: "circle.hexagongrid.fill").font(.title2).frame(width: 30)
-            } else {
-                PlanetView(planet: module, size: 30, glowing: selection == module)
-            }
+            PlanetView(planet: module, size: 30, glowing: selection == module)
             Text(module.title).fontWeight(selection == module ? .semibold : .regular)
             Spacer()
-            if module == .slim { Text("CLI").font(.caption2.bold()).opacity(0.7) }
+            if module == .slim && slim.activity != nil { ProgressView().controlSize(.small) }
         }
         .padding(.vertical, 3).tag(module)
     }

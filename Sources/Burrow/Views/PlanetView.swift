@@ -7,13 +7,16 @@ struct PlanetView: View {
     let planet: Module
     var size: CGFloat = 28
     var glowing: Bool = false
+    var showsBadge = true
 
     @State private var spinning = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
-            if let image = Self.image(for: planet) {
+            if size <= 44 {
+                emblem
+            } else if let image = Self.image(for: planet) {
                 ZStack {
                     Image(nsImage: image)
                         .resizable()
@@ -45,8 +48,24 @@ struct PlanetView: View {
                 fallbackBall
             }
         }
-        .onAppear { spinning = !reduceMotion }
+        .overlay(alignment: .bottomTrailing) {
+            if size > 44 && showsBadge { emblem.scaleEffect(0.41, anchor: .bottomTrailing) }
+        }
+        .onChange(of: reduceMotion, initial: true) { _, reduced in spinning = !reduced && size > 44 }
         .accessibilityHidden(true)
+    }
+
+    private var emblem: some View {
+        Circle()
+            .fill(LinearGradient(colors: planet.planetColors, startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay(Circle().fill(.black.opacity(0.28)))
+            .overlay(Circle().strokeBorder(planet.accent.opacity(0.95), lineWidth: max(1, size * 0.05)))
+            .overlay {
+                Image(systemName: planet.icon).resizable().scaledToFit().fontWeight(.semibold)
+                    .foregroundStyle(.white).frame(width: size * 0.55, height: size * 0.55)
+            }
+            .frame(width: size, height: size)
+            .shadow(color: planet.accent.opacity(glowing ? 0.5 : 0.15), radius: size * 0.15)
     }
 
     /// 渲染图中球体占画幅的比例(太阳含日冕留白更多)

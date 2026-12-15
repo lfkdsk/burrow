@@ -65,7 +65,7 @@ struct DashboardView: View {
                         ProgressView(value: Double(max(0, monitor.diskTotal - monitor.diskFree)), total: Double(max(1, monitor.diskTotal))).tint(.mint)
                         Text("总容量 \(monitor.diskTotal.humanSize)").font(.caption)
                     }
-                    PlanetView(planet: .clean, size: 138, glowing: true)
+                    PlanetView(planet: .home, size: 138, glowing: true, showsBadge: false)
                     VStack(alignment: .leading, spacing: 10) {
                         Text("预计可清理").opacity(0.85)
                         Text(clean.phase == .ready ? clean.totalSelectedSize.humanSize : "—")

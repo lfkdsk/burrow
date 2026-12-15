@@ -10,7 +10,7 @@
 | 模块 | 行星 | 功能 |
 |------|------|------|
 | 概览 | Orbit | 启动磁盘、Mole 健康评分、最近操作。点击扫描后可查看预计清理量，并在清理中心逐项确认 |
-| 应用瘦身 | Uranus | Apple Silicon 上预览通用应用中的 Intel 代码，在 Mole 终端界面选择、确认和替换应用 |
+| 应用瘦身 | Uranus | 在窗口内扫描通用应用、逐项勾选、确认替换并查看处理结果。仅适用于 Apple Silicon |
 | 清理 | Earth | 扫描应用缓存、日志、开发者缓存(DerivedData / npm / pnpm / gradle / cargo / VS Code 等)、系统残留、**孤儿启动项**(指向已删程序的 LaunchAgent)、废纸篓;逐项确认后清理,默认移入废纸篓可恢复 |
 | 工程 | Saturn | 递归扫描项目构建产物与依赖(`node_modules` / `.build` / `target` / `Pods` / `.gradle` / `__pycache__` 等),靠「工程标记文件」启发式判定避免误伤,命中即剪枝 |
 | 安装包 | Neptune | 查找下载 / 桌面 / 缓存里遗留的 `dmg` / `pkg` / `iso` / `xip` 安装包,默认勾选超过 30 天未改动的旧包 |
@@ -26,7 +26,8 @@
 Burrow 1.3.0 适配 Mole `V1.77.0`。未安装 Mole 时，原有七个原生模块仍可使用。
 
 - 「概览」和「状态」读取 `mo status --json` 的健康快照，可手动刷新。实时曲线由原生监控提供。「分析 → 大文件排行」使用 `mo analyze --json`，支持选择目录、钻取、按大小排序和定位文件。
-- 「应用瘦身」「清理中心」「优化」在应用内显示 `--dry-run` 输出。工程、安装包、卸载的 Mole 预览需要交互，确认后在终端运行对应的 `--dry-run` 命令。预览不会自动执行删除。原生清理默认移到废纸篓，实际可用空间取决于后续清空操作。
+- 「应用瘦身」加载 Mole 1.77.0 的 `bin/slim.sh`，先校验脚本 SHA-256，再用 `--dry-run` 取得候选清单。确认后重新扫描，按完整路径、文件身份、签名团队、大小和处理清单匹配，调用 Mole 的 `slim_one_app` 处理副本。脚本不匹配时停止。原件保留在废纸篓，应用更新可能恢复 Intel 代码。
+- 「清理中心」「优化」在应用内显示 `--dry-run` 输出。工程、安装包、卸载的 Mole 预览需要交互，确认后在终端运行对应的 `--dry-run` 命令。预览不会自动执行删除。原生清理默认移到废纸篓，实际可用空间取决于后续清空操作。
 - 「工程」可多选并保存目录，嵌套路径只扫一次。`mo purge --paths` 单独管理 CLI 范围。「优化」可查看 Touch ID 状态，在终端交互配置 `mo touchid` 和 `mo optimize --whitelist`。Mole 白名单不影响 Burrow 原生任务。
 
 - 「设置 → Mole CLI」按顺序查找 `/opt/homebrew/bin/mole`、`/usr/local/bin/mole`、`~/.local/bin/mole`。未安装时可在终端执行 `brew install mole`，然后点击刷新。
