@@ -38,12 +38,28 @@ enum CleanCategory: String, CaseIterable, Identifiable {
     var isDestructive: Bool { self == .trash }
 }
 
+struct TrashIdentity: Hashable {
+    let device: UInt64
+    let inode: UInt64
+    let created: Date?
+
+    init?(_ url: URL) {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let device = attributes[.systemNumber] as? NSNumber,
+              let inode = attributes[.systemFileNumber] as? NSNumber else { return nil }
+        self.device = device.uint64Value
+        self.inode = inode.uint64Value
+        self.created = attributes[.creationDate] as? Date
+    }
+}
+
 struct CleanItem: Identifiable, Hashable {
     let id = UUID()
     let name: String
     let url: URL
     let size: Int64
     var isSelected: Bool
+    var trashContents: [URL: TrashIdentity] = [:]
 }
 
 struct CleanGroup: Identifiable {
@@ -179,8 +195,19 @@ final class CleanEngine: ObservableObject {
             }
 
         case .trash:
-            // 默认不勾选:清空废纸篓是永久删除
-            append(home.appendingPathComponent(".Trash"), name: "废纸篓", selected: false, minSize: 1)
+            let trash = home.appendingPathComponent(".Trash")
+            guard !whitelist.contains(trash) else { break }
+            var contents: [URL: TrashIdentity] = [:]
+            var size: Int64 = 0
+            for child in DiskUtils.children(of: trash) where !whitelist.contains(child) {
+                guard let identity = TrashIdentity(child) else { continue }
+                contents[child] = identity
+                size += DiskUtils.allocatedSize(of: child)
+            }
+            if !contents.isEmpty {
+                items.append(CleanItem(name: "废纸篓（扫描时的 \(contents.count) 项）", url: trash,
+                                       size: size, isSelected: false, trashContents: contents))
+            }
         }
 
         return items.sorted { $0.size > $1.size }
@@ -192,7 +219,8 @@ final class CleanEngine: ObservableObject {
         guard phase == .ready else { return }
         phase = .cleaning
 
-        let selected: [(CleanCategory, CleanItem)] = groups.flatMap { group in
+        let ordered = groups.sorted { $0.category.isDestructive && !$1.category.isDestructive }
+        let selected: [(CleanCategory, CleanItem)] = ordered.flatMap { group in
             group.items.filter(\.isSelected).map { (group.category, $0) }
         }
 
@@ -202,15 +230,25 @@ final class CleanEngine: ObservableObject {
             let fm = FileManager.default
 
             for (category, item) in selected {
-                do {
-                    if category.isDestructive {
-                        // 清空废纸篓:逐项永久删除
-                        for child in DiskUtils.children(of: item.url) {
-                            try fm.removeItem(at: child)
+                if category.isDestructive {
+                    for (child, identity) in item.trashContents {
+                        guard TrashIdentity(child) == identity, !WhitelistStore.shared.contains(child) else {
+                            report.errors.append("已跳过变更或受保护的项目：\(child.lastPathComponent)")
+                            continue
                         }
-                    } else {
-                        try DiskUtils.trash(item.url)
+                        do {
+                            let size = DiskUtils.allocatedSize(of: child)
+                            try fm.removeItem(at: child)
+                            report.freedBytes += size
+                            report.itemCount += 1
+                        } catch {
+                            report.errors.append("\(child.lastPathComponent)：\(error.localizedDescription)")
+                        }
                     }
+                    continue
+                }
+                do {
+                    try DiskUtils.trash(item.url)
                     report.freedBytes += item.size
                     report.itemCount += 1
                 } catch {

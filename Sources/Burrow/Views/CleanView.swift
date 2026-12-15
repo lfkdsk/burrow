@@ -29,7 +29,7 @@ struct CleanView: View {
                 $0.category.isDestructive && $0.selectedCount > 0
             }
             Text(hasTrash
-                 ? "大部分项目将移至废纸篓(可恢复);已勾选的「废纸篓」内容将被永久删除。"
+                 ? "将永久删除扫描时记录的废纸篓项目。随后才会把其他所选文件移入废纸篓，仍可恢复。"
                  : "所选项目将移至废纸篓,可随时恢复。")
         }
     }
