@@ -10,6 +10,7 @@ struct StatusView: View {
                 ModuleHeader(module: .status)
                     .padding(.top, 20)
 
+                HealthStrip()
                 // 第一排:CPU + 内存
                 HStack(spacing: 14) {
                     cpuCard

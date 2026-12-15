@@ -1,12 +1,12 @@
 import SwiftUI
 
 struct CleanView: View {
-    @StateObject private var engine = CleanEngine()
+    @EnvironmentObject private var engine: CleanEngine
     @State private var showConfirm = false
 
     var body: some View {
         VStack(spacing: 0) {
-            ModuleHeader(module: .clean)
+            ModuleHeader(module: .clean, trailing: AnyView(PreviewButton(command: .clean)))
                 .padding([.horizontal, .top], 20)
                 .padding(.bottom, 12)
 
@@ -93,6 +93,16 @@ struct CleanView: View {
 
     private var resultView: some View {
         VStack(spacing: 0) {
+            HStack {
+                ForEach(engine.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(group.category.rawValue).font(.caption)
+                        Text(group.selectedSize.humanSize).font(.headline)
+                        Text(group.category.isDestructive ? "永久删除" : "移到废纸篓")
+                            .font(.caption2).foregroundStyle(group.category.isDestructive ? Color.red : .secondary)
+                    }.frame(maxWidth: .infinity).bentoCard()
+                }
+            }.padding(.horizontal, 16)
             List {
                 ForEach($engine.groups) { $group in
                     Section {

@@ -9,6 +9,7 @@ struct PlanetView: View {
     var glowing: Bool = false
 
     @State private var spinning = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -44,7 +45,7 @@ struct PlanetView: View {
                 fallbackBall
             }
         }
-        .onAppear { spinning = true }
+        .onAppear { spinning = !reduceMotion }
         .accessibilityHidden(true)
     }
 
@@ -109,6 +110,8 @@ struct PlanetView: View {
 extension Module {
     var textureName: String {
         switch self {
+        case .home: return "earth"
+        case .slim: return "uranus"
         case .clean: return "earth"
         case .purge: return "saturn"
         case .installer: return "neptune"

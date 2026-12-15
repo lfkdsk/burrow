@@ -6,7 +6,7 @@ struct InstallerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ModuleHeader(module: .installer)
+            ModuleHeader(module: .installer, trailing: AnyView(TerminalAction(command: .installer)))
                 .padding([.horizontal, .top], 20)
                 .padding(.bottom, 12)
 

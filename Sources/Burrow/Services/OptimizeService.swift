@@ -12,6 +12,8 @@ struct MaintenanceTask: Identifiable {
 final class OptimizeEngine: ObservableObject {
     @Published var enabled: Set<String>
     @Published var isRunning = false
+    @Published var completed = 0
+    @Published var total = 0
     @Published var log: [LogLine] = []
 
     struct LogLine: Identifiable {
@@ -90,6 +92,8 @@ final class OptimizeEngine: ObservableObject {
         guard !isRunning else { return }
         let selected = tasks.filter { enabled.contains($0.id) }
         guard !selected.isEmpty else { return }
+        completed = 0
+        total = selected.count
         isRunning = true
         log = []
 
@@ -108,6 +112,7 @@ final class OptimizeEngine: ObservableObject {
                 } else {
                     await self.append("  ✗ 失败:\(output.isEmpty ? "退出码 \(result.status)" : output)", isError: true)
                 }
+                await MainActor.run { self.completed += 1 }
             }
             await self.append("全部任务执行完毕 ✨")
             await MainActor.run { self.isRunning = false }

@@ -4,6 +4,7 @@ import AppKit
 struct AnalyzeView: View {
     @StateObject private var engine = AnalyzeEngine()
     @State private var filter = ""
+    @State private var showRanking = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -11,7 +12,9 @@ struct AnalyzeView: View {
                 .padding([.horizontal, .top], 20)
                 .padding(.bottom, 12)
 
-            if engine.isScanning {
+            if showRanking {
+                MoleRankingView(start: engine.current?.url ?? DiskUtils.home)
+            } else if engine.isScanning {
                 VStack(spacing: 14) {
                     Spacer()
                     PlanetView(planet: .analyze, size: 90)
@@ -43,6 +46,8 @@ struct AnalyzeView: View {
 
     private var scanButtons: some View {
         HStack(spacing: 8) {
+            Button(showRanking ? "返回树图" : "大文件排行") { showRanking.toggle() }
+            if !showRanking {
             Button("主目录") { engine.scan(url: DiskUtils.home) }
             Button("下载") { engine.scan(url: DiskUtils.home.appendingPathComponent("Downloads")) }
             Button("应用程序") { engine.scan(url: URL(fileURLWithPath: "/Applications")) }
@@ -57,6 +62,7 @@ struct AnalyzeView: View {
                 }
             } label: {
                 Label("选择文件夹…", systemImage: "folder")
+            }
             }
         }
         .disabled(engine.isScanning)

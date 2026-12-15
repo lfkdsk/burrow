@@ -4,10 +4,14 @@ import AppKit
 struct PurgeView: View {
     @StateObject private var engine = PurgeEngine()
     @State private var showConfirm = false
+    @State private var directories = (UserDefaults.standard.stringArray(forKey: "projectRoots") ?? []).map { URL(fileURLWithPath: $0) }
 
     var body: some View {
         VStack(spacing: 0) {
-            ModuleHeader(module: .purge)
+            ModuleHeader(module: .purge, trailing: AnyView(HStack {
+                TerminalAction(command: .paths)
+                TerminalAction(command: .purge)
+            }))
                 .padding([.horizontal, .top], 20)
                 .padding(.bottom, 12)
 
@@ -20,6 +24,7 @@ struct PurgeView: View {
                 resultView
             }
         }
+        .onChange(of: directories) { _, value in UserDefaults.standard.set(value.map(\.path), forKey: "projectRoots") }
         .confirmationDialog("确认清理", isPresented: $showConfirm) {
             Button("清理 \(engine.totalSelectedCount) 项(释放 \(engine.totalSelectedSize.humanSize))",
                    role: .destructive) {
@@ -36,7 +41,7 @@ struct PurgeView: View {
     private var idleView: some View {
         VStack(spacing: 18) {
             Spacer()
-            PlanetView(planet: .purge, size: 120)
+            PlanetView(planet: .purge, size: 76)
             if let report = engine.report {
                 VStack(spacing: 4) {
                     Text("已释放 \(report.freedBytes.humanSize)").font(.title3.bold())
@@ -54,7 +59,18 @@ struct PurgeView: View {
                     .font(.callout).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
+            if !directories.isEmpty {
+                List(directories, id: \.path) { directory in
+                    HStack {
+                        Label(directory.path, systemImage: "folder").lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button("移除") { directories.removeAll { $0 == directory } }.buttonStyle(.plain)
+                    }
+                }.frame(maxWidth: 540, maxHeight: 140)
+            }
             scanButtons
+            Text("Burrow 单独保存所选目录，嵌套目录只扫描一次。Mole 预览使用其自身配置。")
+                .font(.caption).foregroundStyle(.secondary)
             Spacer(); Spacer()
         }
         .frame(maxWidth: .infinity)
@@ -63,9 +79,9 @@ struct PurgeView: View {
     private var scanButtons: some View {
         HStack(spacing: 8) {
             Button {
-                engine.scan(root: DiskUtils.home)
+                engine.scan(roots: directories.isEmpty ? [DiskUtils.home] : directories)
             } label: {
-                Label("扫描主目录", systemImage: "magnifyingglass")
+                Label(directories.isEmpty ? "扫描主目录" : "扫描 \(directories.count) 个目录", systemImage: "magnifyingglass")
                     .font(.body.weight(.semibold))
                     .padding(.horizontal, 18).padding(.vertical, 6)
             }
@@ -77,11 +93,11 @@ struct PurgeView: View {
                 let panel = NSOpenPanel()
                 panel.canChooseDirectories = true
                 panel.canChooseFiles = false
-                panel.allowsMultipleSelection = false
-                panel.prompt = "扫描"
-                if panel.runModal() == .OK, let url = panel.url { engine.scan(root: url) }
+                panel.allowsMultipleSelection = true
+                panel.prompt = "添加"
+                if panel.runModal() == .OK { directories = PurgeEngine.distinctRoots(directories + panel.urls) }
             } label: {
-                Label("选择文件夹…", systemImage: "folder").padding(.vertical, 6)
+                Label("添加目录…", systemImage: "folder.badge.plus").padding(.vertical, 6)
             }
             .controlSize(.large)
         }
@@ -111,7 +127,7 @@ struct PurgeView: View {
                     PlanetView(planet: .purge, size: 90)
                     Text("没有发现可清理的构建产物 🎉")
                         .font(.callout).foregroundStyle(.secondary)
-                    Button("重新扫描") { engine.scan(root: URL(fileURLWithPath: engine.scanRoot)) }
+                    Button("更改目录") { engine.phase = .idle }
                     Spacer(); Spacer()
                 }
                 .frame(maxWidth: .infinity)
@@ -141,7 +157,8 @@ struct PurgeView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("重新扫描") { engine.scan(root: URL(fileURLWithPath: engine.scanRoot)) }
+                Button("更改目录") { engine.phase = .idle }.disabled(engine.phase == .cleaning)
+                Button("重新扫描") { engine.scan(roots: engine.scanRoots) }
                     .disabled(engine.phase == .cleaning)
                 Button {
                     showConfirm = true

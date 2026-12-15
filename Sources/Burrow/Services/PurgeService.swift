@@ -48,10 +48,10 @@ final class PurgeEngine: ObservableObject {
     @Published var phase: Phase = .idle
     @Published var groups: [PurgeGroup] = []
     @Published var scannedCount = 0
-    @Published var scanRoot: String = ""
+    private(set) var scanRoots: [URL] = []
     @Published var report: CleanReport?
 
-    private var cancelled = false
+    private var scanTask: Task<Void, Never>?
 
     /// 已知的工程产物目录规则
     static let rules: [ArtifactRule] = [
@@ -101,23 +101,34 @@ final class PurgeEngine: ObservableObject {
 
     // MARK: 扫描
 
-    func scan(root: URL) {
-        guard phase != .cleaning else { return }
-        cancelled = false
-        scanRoot = root.path
+    static func distinctRoots(_ roots: [URL]) -> [URL] {
+        let sorted = roots.map { $0.resolvingSymlinksInPath().standardizedFileURL }
+            .sorted { $0.pathComponents.count < $1.pathComponents.count }
+        return sorted.reduce(into: [URL]()) { result, root in
+            if !result.contains(where: { root.pathComponents.starts(with: $0.pathComponents) }) {
+                result.append(root)
+            }
+        }
+    }
+
+    func scan(roots: [URL]) {
+        guard phase != .cleaning, !roots.isEmpty else { return }
+        scanTask?.cancel()
+        let directories = Self.distinctRoots(roots)
+        scanRoots = directories
         scannedCount = 0
         report = nil
         groups = []
         phase = .scanning("准备中…")
 
-        Task.detached(priority: .userInitiated) { [weak self] in
+        scanTask = Task.detached(priority: .userInitiated) { [weak self] in
             guard let self else { return }
-            let items = self.walk(root: root)
+            let items = self.walk(roots: directories)
             let grouped = Dictionary(grouping: items, by: \.ecosystem)
                 .map { PurgeGroup(ecosystem: $0.key, items: $0.value.sorted { $0.size > $1.size }) }
                 .sorted { $0.totalSize > $1.totalSize }
             await MainActor.run {
-                if !self.cancelled {
+                if !Task.isCancelled {
                     self.groups = grouped
                     self.phase = .ready
                 }
@@ -126,20 +137,20 @@ final class PurgeEngine: ObservableObject {
     }
 
     func cancel() {
-        cancelled = true
+        scanTask?.cancel()
         phase = .idle
     }
 
     /// 深度优先遍历,命中产物目录即收录并剪枝(不再深入)。
-    private func walk(root: URL) -> [PurgeItem] {
+    private func walk(roots: [URL]) -> [PurgeItem] {
         let fm = FileManager.default
         let whitelist = WhitelistStore.shared
         var results: [PurgeItem] = []
-        var stack: [(URL, Int)] = [(root, 0)]
+        var stack: [(URL, Int)] = roots.map { ($0, 0) }
         var scanned = 0
 
         while let (dir, depth) = stack.popLast() {
-            if cancelled { break }
+            if Task.isCancelled { break }
             if depth > 9 { continue }
             guard let children = try? fm.contentsOfDirectory(
                 at: dir,

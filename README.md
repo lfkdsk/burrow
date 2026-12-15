@@ -1,14 +1,16 @@
 # Burrow 🪐
 
-> Mac 原生系统维护工具 — 清理 · 工程 · 安装包 · 软件 · 优化 · 分析 · 状态
+> Mac 原生系统维护工具 — 概览 · 清理中心 · 工程 · 安装包 · 软件 · 应用瘦身 · 优化 · 分析 · 状态
 >
 > 灵感来自开源项目 [Mole](https://github.com/tw93/mole)(鼹鼠),Burrow 是鼹鼠深挖的洞穴。
 > 纯 SwiftUI 实现,仅依赖 [Sparkle](https://sparkle-project.org)(自动更新)。
 
-## 七大模块(行星主题)
+## 功能导航
 
 | 模块 | 行星 | 功能 |
 |------|------|------|
+| 概览 | Orbit | 启动磁盘、Mole 健康评分、最近操作。点击扫描后可查看预计清理量，并在清理中心逐项确认 |
+| 应用瘦身 | Uranus | Apple Silicon 上预览通用应用中的 Intel 代码，在 Mole 终端界面选择、确认和替换应用 |
 | 清理 | Earth | 扫描应用缓存、日志、开发者缓存(DerivedData / npm / pnpm / gradle / cargo / VS Code 等)、系统残留、**孤儿启动项**(指向已删程序的 LaunchAgent)、废纸篓;逐项确认后清理,默认移入废纸篓可恢复 |
 | 工程 | Saturn | 递归扫描项目构建产物与依赖(`node_modules` / `.build` / `target` / `Pods` / `.gradle` / `__pycache__` 等),靠「工程标记文件」启发式判定避免误伤,命中即剪枝 |
 | 安装包 | Neptune | 查找下载 / 桌面 / 缓存里遗留的 `dmg` / `pkg` / `iso` / `xip` 安装包,默认勾选超过 30 天未改动的旧包 |
@@ -21,7 +23,11 @@
 
 ## Mole CLI 适配
 
-Burrow 1.2.0 对照 Mole `V1.77.0`，七个原生模块可独立运行。
+Burrow 1.3.0 适配 Mole `V1.77.0`。未安装 Mole 时，原有七个原生模块仍可使用。
+
+- 「概览」和「状态」读取 `mo status --json` 的健康快照，可手动刷新。实时曲线由原生监控提供。「分析 → 大文件排行」使用 `mo analyze --json`，支持选择目录、钻取、按大小排序和定位文件。
+- 「应用瘦身」「清理中心」「优化」在应用内显示 `--dry-run` 输出。工程、安装包、卸载的 Mole 预览需要交互，确认后在终端运行对应的 `--dry-run` 命令。预览不会自动执行删除。原生清理默认移到废纸篓，实际可用空间取决于后续清空操作。
+- 「工程」可多选并保存目录，嵌套路径只扫一次。`mo purge --paths` 单独管理 CLI 范围。「优化」可查看 Touch ID 状态，在终端交互配置 `mo touchid` 和 `mo optimize --whitelist`。Mole 白名单不影响 Burrow 原生任务。
 
 - 「设置 → Mole CLI」按顺序查找 `/opt/homebrew/bin/mole`、`/usr/local/bin/mole`、`~/.local/bin/mole`。未安装时可在终端执行 `brew install mole`，然后点击刷新。
 - 点击「更新 CLI」并确认后执行所示路径的 `mole update`，完成后重新读取版本。需要交互授权时请在终端运行 `mo update`。Burrow 自身仍通过 Sparkle 更新。

@@ -1,14 +1,26 @@
 import SwiftUI
 
 struct OptimizeView: View {
-    @StateObject private var engine = OptimizeEngine()
+    @EnvironmentObject private var engine: OptimizeEngine
+    @State private var confirm = false
 
     var body: some View {
         VStack(spacing: 0) {
-            ModuleHeader(module: .optimize)
+            ModuleHeader(module: .optimize, trailing: AnyView(PreviewButton(command: .optimize)))
                 .padding([.horizontal, .top], 20)
                 .padding(.bottom, 12)
 
+            HStack {
+                PreviewButton(command: .touchid)
+                TerminalAction(command: .touchID)
+                TerminalAction(command: .whitelist)
+                Spacer()
+                Text("仅用于 Mole").font(.caption).foregroundStyle(.secondary)
+            }.padding(.horizontal, 20).padding(.bottom, 10)
+            if engine.isRunning {
+                ProgressView("已完成 \(engine.completed) / \(engine.total) 项", value: Double(engine.completed), total: Double(engine.total))
+                    .padding(.horizontal, 20)
+            }
             HSplitView {
                 // 任务列表
                 ScrollView {
@@ -70,7 +82,7 @@ struct OptimizeView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button {
-                    engine.run()
+                    confirm = true
                 } label: {
                     if engine.isRunning {
                         ProgressView().controlSize(.small).padding(.horizontal, 26)
@@ -83,6 +95,12 @@ struct OptimizeView: View {
                 .tint(Module.optimize.planetColors[1])
                 .controlSize(.large)
                 .disabled(engine.isRunning || engine.enabled.isEmpty)
+                .confirmationDialog("执行所选优化任务？", isPresented: $confirm, titleVisibility: .visible) {
+                    Button("执行优化") { engine.run() }
+                    Button("取消", role: .cancel) {}
+                } message: {
+                    Text(engine.tasks.filter { engine.enabled.contains($0.id) }.map(\.name).joined(separator: "、"))
+                }
             }
             .padding(14)
             .background(.bar)

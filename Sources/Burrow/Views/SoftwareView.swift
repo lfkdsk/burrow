@@ -16,11 +16,14 @@ struct SoftwareView: View {
         VStack(spacing: 0) {
             ModuleHeader(module: .software,
                          trailing: AnyView(
-                            Picker("", selection: $tab) {
-                                ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                            HStack {
+                                TerminalAction(command: .uninstall)
+                                Picker("", selection: $tab) {
+                                    ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                                }
+                                .pickerStyle(.segmented)
+                                .frame(width: 200)
                             }
-                            .pickerStyle(.segmented)
-                            .frame(width: 200)
                          ))
                 .padding([.horizontal, .top], 20)
                 .padding(.bottom, 12)

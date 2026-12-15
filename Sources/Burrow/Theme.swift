@@ -3,10 +3,12 @@ import SwiftUI
 // MARK: - 模块定义(行星主题)
 
 enum Module: String, CaseIterable, Identifiable {
+    case home
     case clean
     case purge
     case installer
     case software
+    case slim
     case optimize
     case analyze
     case status
@@ -15,7 +17,9 @@ enum Module: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .clean: return "清理"
+        case .home: return "概览"
+        case .slim: return "应用瘦身"
+        case .clean: return "清理中心"
         case .purge: return "工程"
         case .installer: return "安装包"
         case .software: return "软件"
@@ -27,6 +31,8 @@ enum Module: String, CaseIterable, Identifiable {
 
     var planetName: String {
         switch self {
+        case .home: return "Orbit"
+        case .slim: return "Uranus"
         case .clean: return "Earth"
         case .purge: return "Saturn"
         case .installer: return "Neptune"
@@ -39,6 +45,8 @@ enum Module: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
+        case .home: return "磁盘空间与系统健康"
+        case .slim: return "检查通用应用中的 Intel 代码"
         case .clean: return "深度清理缓存、日志与残留"
         case .purge: return "清理项目构建产物与依赖缓存"
         case .installer: return "查找并移除遗留的大安装包"
@@ -52,6 +60,8 @@ enum Module: String, CaseIterable, Identifiable {
     /// 行星渐变色
     var planetColors: [Color] {
         switch self {
+        case .home: return [.indigo, .cyan]
+        case .slim: return [.teal, .mint]
         case .clean: // 地球:蓝绿
             return [Color(red: 0.23, green: 0.51, blue: 0.96), Color(red: 0.13, green: 0.77, blue: 0.58)]
         case .purge: // 土星:淡金褐(带环)
@@ -73,6 +83,8 @@ enum Module: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .home: return "circle.grid.cross.fill"
+        case .slim: return "arrow.down.right.and.arrow.up.left"
         case .clean: return "sparkles"
         case .purge: return "hammer.fill"
         case .installer: return "shippingbox.fill"
@@ -103,11 +115,11 @@ extension Double {
 struct BentoCard: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .padding(14)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(16)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06))
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.09))
             )
     }
 }
